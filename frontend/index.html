@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Live Stock Dashboard</title>
+
+```
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f8;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+    }
+
+    table {
+        width: 80%;
+        margin: 20px auto;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+        padding: 10px;
+        text-align: center;
+        border-bottom: 1px solid #ddd;
+    }
+
+    th {
+        background: #333;
+        color: white;
+    }
+
+    tr:hover {
+        background: #f1f1f1;
+    }
+
+    .green {
+        color: green;
+        font-weight: bold;
+    }
+
+    .red {
+        color: red;
+        font-weight: bold;
+    }
+
+    canvas {
+        display: block;
+        margin: 30px auto;
+        width: 80% !important;
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+<h1>📈 Live Stock Dashboard</h1>
+
+<table>
+    <thead>
+        <tr>
+            <th>Symbol</th>
+            <th>Price</th>
+            <th>MA5</th>
+            <th>MA10</th>
+        </tr>
+    </thead>
+    <tbody id="stocks-table"></tbody>
+</table>
+
+<canvas id="chart"></canvas>
+
+<script>
+let chart;
+
+// Load table data
+async function loadTable() {
+    try {
+        const res = await fetch('http://127.0.0.1:5000/stocks');
+        const data = await res.json();
+
+        const table = document.getElementById('stocks-table');
+        table.innerHTML = '';
+
+        data.forEach(stock => {
+            const row = document.createElement('tr');
+
+            const trend = stock.close >= stock.ma5 ? "green" : "red";
+
+            row.innerHTML = `
+                <td>${stock.symbol}</td>
+                <td class="${trend}">${stock.close}</td>
+                <td>${stock.ma5}</td>
+                <td>${stock.ma10}</td>
+            `;
+
+            table.appendChild(row);
+        });
+
+    } catch (err) {
+        console.error("Error loading table:", err);
+    }
+}
+
+// Load chart data
+async function loadChart() {
+    try {
+        const res = await fetch('http://127.0.0.1:5000/stocks');
+        const data = await res.json();
+
+        const labels = data.map(d => d.symbol);
+        const prices = data.map(d => d.close);
+
+        if (chart) chart.destroy();
+
+        const ctx = document.getElementById('chart').getContext('2d');
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Stock Prices',
+                    data: prices,
+                    borderColor: 'blue',
+                    fill: false
+                }]
+            }
+        });
+
+    } catch (err) {
+        console.error("Error loading chart:", err);
+    }
+}
+
+// Refresh data
+setInterval(() => {
+    loadTable();
+    loadChart();
+}, 2000);
+
+// Initial load
+loadTable();
+loadChart();
+
+</script>
+
+</body>
+</html>
